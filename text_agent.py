@@ -1,12 +1,17 @@
 import os
 from typing import Any, Dict, List, Literal
 
-import anthropic
-from openai import OpenAI
-
+from api_wrapper import (
+    configure_logging,
+    create_anthropic_client,
+    create_anthropic_message,
+    create_openai_chat_completion,
+    create_openai_client,
+)
 from load_env import load_env
 
 load_env()
+configure_logging()
 
 Mode = Literal["thinking", "regular"]
 
@@ -32,18 +37,12 @@ class TextAgent:
 
         if mode == "thinking":
             self.model = model or "claude-sonnet-4-5"
-            self.anthropic_client = anthropic.Anthropic(
-                api_key=self.api_key,
-                base_url="https://api.proxyapi.ru/anthropic",
-            )
+            self.anthropic_client = create_anthropic_client(self.api_key)
             self.openai_client = None
         else:
             self.model = model or "o4-mini"
             self.anthropic_client = None
-            self.openai_client = OpenAI(
-                api_key=self.api_key,
-                base_url="https://api.proxyapi.ru/openai/v1",
-            )
+            self.openai_client = create_openai_client(self.api_key)
 
     @staticmethod
     def _supports_temperature(model: str) -> bool:
@@ -81,7 +80,8 @@ class TextAgent:
     ) -> str:
         self.conversation_history.append({"role": "user", "content": user_message})
 
-        response = self.anthropic_client.messages.create(
+        response = create_anthropic_message(
+            self.anthropic_client,
             model=self.model,
             system=self.system_prompt,
             thinking={
@@ -123,7 +123,7 @@ class TextAgent:
         if max_tokens is not None:
             kwargs["max_tokens"] = max_tokens
 
-        response = self.openai_client.chat.completions.create(**kwargs)
+        response = create_openai_chat_completion(self.openai_client, **kwargs)
 
         assistant_message = response.choices[0].message.content or ""
         self.add_message("assistant", assistant_message)

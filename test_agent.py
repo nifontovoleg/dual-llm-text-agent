@@ -1,20 +1,18 @@
 import os
 from pprint import pprint
 
-import anthropic
-
+from api_wrapper import configure_logging, create_anthropic_client, create_anthropic_message
 from load_env import load_env
 
 load_env()
+configure_logging()
 
 api_key = os.getenv("OPENAI_API_KEY")
 
-client = anthropic.Anthropic(
-    api_key=api_key,
-    base_url="https://api.proxyapi.ru/anthropic",
-)
+client = create_anthropic_client(api_key)
 
-message = client.messages.create(
+message = create_anthropic_message(
+    client,
     model="claude-sonnet-4-5",
     thinking={
         "type": "enabled",
@@ -34,5 +32,4 @@ message = client.messages.create(
     ],
 )
 
-from pprint import pprint
 pprint(message)
